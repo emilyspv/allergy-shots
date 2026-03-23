@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#3D7A6F">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Shot Tracker">
+  <title>Allergy Shot Tracker</title>
+  <link rel="manifest" id="pwa-manifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F2EDE3;
+      --surface: #FFFFFF;
+      --surface-2: #F8F4EE;
+      --primary: #3D7A6F;
+      --primary-dark: #2A5449;
+      --primary-light: #E4F0EE;
+      --accent: #C76D4E;
+      --text: #1A1A18;
+      --text-muted: #7A7870;
+      --border: #E2D9CB;
+      --shadow: 0 1px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.07);
+      --radius: 18px;
+      --radius-sm: 11px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* HEADER */
+    .app-header {
+      background: var(--primary);
+      color: white;
+      padding: 52px 24px 28px;
+      position: relative;
+      overflow: hidden;
+    }
+    .app-header::before {
+      content: '';
+      position: absolute;
+      top: -50px; right: -30px;
+      width: 220px; height: 220px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 50%;
+    }
+    .app-header::after {
+      content: '';
+      position: absolute;
+      bottom: -70px; right: 40px;
+      width: 150px; height: 150px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 50%;
+    }
+    .header-inner { position: relative; z-index: 1; }
+    .app-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 34px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      line-height: 1.1;
+    }
+    .app-subtitle {
+      font-size: 13px;
+      opacity: 0.65;
+      font-weight: 300;
+      margin-top: 4px;
+      letter-spacing: 0.3px;
+    }
+
+    /* CONTENT */
+    .content {
+      padding: 20px 16px 32px;
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    /* NOTIFICATION PROMPT */
+    .notif-prompt {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+      color: white;
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      display: none;
+    }
+    .notif-prompt-title { font-weight: 600; font-size: 15px; margin-bottom: 5px; }
+    .notif-prompt-body { font-size: 13px; opacity: 0.82; line-height: 1.55; margin-bottom: 14px; }
+    .notif-prompt-btn {
+      background: rgba(255,255,255,0.18);
+      color: white;
+      border: 1.5px solid rgba(255,255,255,0.35);
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .notif-prompt-btn:active { background: rgba(255,255,255,0.28); }
+
+    /* IN-APP BANNER */
+    .notif-banner {
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: none;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .notif-banner.show { display: flex; }
+    .notif-banner.open { background: #E8F5EF; border: 1px solid #A8D5BE; }
+    .notif-banner.urgent { background: #FFF3E0; border: 1px solid #F5C07A; }
+    .notif-banner-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+    .notif-banner-text { flex: 1; }
+    .notif-banner-title { font-weight: 600; font-size: 13.5px; color: var(--text); margin-bottom: 2px; }
+    .notif-banner-body { font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
+    .notif-banner-close {
+      background: none; border: none; color: var(--text-muted);
+      cursor: pointer; font-size: 18px; padding: 0; flex-shrink: 0; line-height: 1;
+    }
+
+    /* MODE CARD */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 18px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .mode-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 4px;
+      border: 1px solid var(--border);
+    }
+    .mode-btn {
+      padding: 10px 10px;
+      border: none;
+      background: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+    .mode-btn.active {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 2px 10px rgba(61,122,111,0.28);
+    }
+    .mode-description {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+
+    /* WINDOW CARD */
+    .window-empty { color: var(--text-muted); font-size: 14px; padding: 4px 0 2px; }
+    .window-dates {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .window-date-box {
+      background: var(--primary-light);
+      border-radius: 10px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+    .window-date-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: 3px;
+    }
+    .window-date-value { font-size: 16px; font-weight: 600; color: var(--primary-dark); }
+    .window-arrow { color: var(--border); font-size: 16px; text-align: center; }
+    .window-status {
+      padding: 10px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+    .status-waiting  { background: #FDF6ED; color: #8B5E1A; border: 1px solid #EDD8A8; }
+    .status-open     { background: #EAF5EE; color: #276238; border: 1px solid #A8D5B5; }
+    .status-urgent   { background: #FEF3E2; color: #8B4513; border: 1px solid #F5C589; }
+    .status-overdue  { background: #FDECEA; color: #8B1A1A; border: 1px solid #F5AEAD; }
+
+    .days-since {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* LOG BUTTON */
+    .log-btn {
+      width: 100%;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      padding: 18px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(61,122,111,0.38);
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      letter-spacing: 0.2px;
+    }
+    .log-btn:active { transform: scale(0.97); box-shadow: 0 2px 8px rgba(61,122,111,0.2); }
+    .log-btn.success { background: #276238; }
+    .log-btn:disabled { opacity: 0.7; cursor: default; transform: none; }
+
+    /* HISTORY */
+    .history-empty { color: var(--text-muted); font-size: 14px; padding: 4px 0 2px; text-align: center; }
+    .history-list { list-style: none; }
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .history-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .history-item:first-child { padding-top: 0; }
+    .history-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--primary); flex-shrink: 0;
+    }
+    .history-dot.old { background: var(--border); }
+    .history-info { flex: 1; }
+    .history-date { font-size: 14.5px; font-weight: 500; }
+    .history-time { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+    .history-badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 20px;
+      flex-shrink: 0;
+    }
+    .badge-maintenance { background: var(--primary-light); color: var(--primary-dark); }
+    .badge-buildup { background: #FEF0E8; color: #8B3A1A; }
+
+    /* FOOTER */
+    .footer {
+      padding: 8px 20px 28px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      opacity: 0.7;
+    }
+
+    /* CONFIRM OVERLAY */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(26,26,24,0.45);
+      display: flex; align-items: flex-end; justify-content: center;
+      z-index: 100;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.22s;
+      backdrop-filter: blur(2px);
+    }
+    .overlay.show { opacity: 1; pointer-events: all; }
+    .confirm-sheet {
+      background: var(--surface);
+      border-radius: var(--radius) var(--radius) 0 0;
+      padding: 28px 22px 44px;
+      width: 100%; max-width: 480px;
+      transform: translateY(100%);
+      transition: transform 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .overlay.show .confirm-sheet { transform: translateY(0); }
+    .confirm-handle {
+      width: 36px; height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 0 auto 20px;
+    }
+    .confirm-title { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+    .confirm-body { font-size: 14px; color: var(--text-muted); margin-bottom: 6px; }
+    .confirm-datetime {
+      font-size: 17px; font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 26px;
+      padding: 12px 14px;
+      background: var(--primary-light);
+      border-radius: var(--radius-sm);
+    }
+    .confirm-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .btn-cancel {
+      padding: 15px;
+      border: 1.5px solid var(--border);
+      background: none;
+      border-radius: var(--radius-sm);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px; font-weight: 500;
+      cursor: pointer; color: var(--text);
+    }
+    .btn-confirm {
+      padding: 15px;
+      background: var(--primary); border: none;
+      border-radius: var(--radius-sm);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px; font-weight: 600;
+      color: white; cursor: pointer;
+    }
+    .btn-confirm:active { background: var(--primary-dark); }
+  </style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="app-title">Shot Tracker</div>
+    <div class="app-subtitle">Allergy immunotherapy log</div>
+  </div>
+</header>
+
+<div class="content">
+
+  <!-- Notification permission prompt -->
+  <div class="notif-prompt" id="notifPrompt">
+    <div class="notif-prompt-title">🔔 Enable Reminders</div>
+    <div class="notif-prompt-body">Get notified when your shot window opens and when it's about to close. You'll only need to do this once.</div>
+    <button class="notif-prompt-btn" onclick="requestNotifPermission()">Enable Notifications</button>
+  </div>
+
+  <!-- In-app alert banner -->
+  <div class="notif-banner" id="notifBanner">
+    <div class="notif-banner-icon" id="bannerIcon"></div>
+    <div class="notif-banner-text">
+      <div class="notif-banner-title" id="bannerTitle"></div>
+      <div class="notif-banner-body" id="bannerBody"></div>
+    </div>
+    <button class="notif-banner-close" onclick="dismissBanner()">×</button>
+  </div>
+
+  <!-- Mode toggle -->
+  <div class="card">
+    <div class="section-label">Treatment Phase</div>
+    <div class="mode-toggle">
+      <button class="mode-btn" id="btnBuildup"     onclick="setMode('buildup')">Build-up</button>
+      <button class="mode-btn" id="btnMaintenance" onclick="setMode('maintenance')">Maintenance</button>
+    </div>
+    <div class="mode-description" id="modeDesc"></div>
+  </div>
+
+  <!-- Next window -->
+  <div class="card">
+    <div class="section-label">Next Shot Window</div>
+    <div id="windowDisplay"></div>
+  </div>
+
+  <!-- Log button -->
+  <button class="log-btn" id="logBtn" onclick="showConfirm()">
+    <span>💉</span><span>Log a Shot</span>
+  </button>
+
+  <!-- History -->
+  <div class="card">
+    <div class="section-label">Shot History</div>
+    <div id="historyDisplay"></div>
+  </div>
+
+</div>
+
+<div class="footer">Your data lives only on this device</div>
+
+<!-- Confirm bottom sheet -->
+<div class="overlay" id="overlay" onclick="overlayClick(event)">
+  <div class="confirm-sheet">
+    <div class="confirm-handle"></div>
+    <div class="confirm-title">Log today's shot?</div>
+    <div class="confirm-body">This will record a shot at:</div>
+    <div class="confirm-datetime" id="confirmDT"></div>
+    <div class="confirm-buttons">
+      <button class="btn-cancel" onclick="hideConfirm()">Cancel</button>
+      <button class="btn-confirm" onclick="confirmLog()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ───────────────────────────────────────────────
+const MODES = {
+  buildup:     { min: 3,  max: 14, label: 'Build-up',    desc: 'Shots every 3–14 days during build-up phase' },
+  maintenance: { min: 21, max: 28, label: 'Maintenance', desc: 'Shots every 3–4 weeks in maintenance phase' }
+};
+const STORAGE_KEY = 'allergyTracker_v1';
+
+// ── STATE ────────────────────────────────────────────────
+let state = { mode: 'buildup', shots: [] };
+
+function loadState() {
+  try { state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || state; } catch {}
+}
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// ── HELPERS ──────────────────────────────────────────────
+function addDays(date, n) {
+  const d = new Date(date); d.setDate(d.getDate() + n); return d;
+}
+function fmtShort(d) {
+  return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+function fmtLong(d) {
+  return new Date(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+function fmtFull(d) {
+  return new Date(d).toLocaleString('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric',
+    hour: 'numeric', minute: '2-digit'
+  });
+}
+function fmtTime(d) {
+  return new Date(d).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+function getWindow(ts, mode) {
+  const m = MODES[mode];
+  return { open: addDays(ts, m.min), close: addDays(ts, m.max) };
+}
+
+// ── MODE ─────────────────────────────────────────────────
+function setMode(mode) {
+  state.mode = mode;
+  saveState();
+  render();
+  sendScheduleToSW();
+}
+
+// ── LOG SHOT ─────────────────────────────────────────────
+function showConfirm() {
+  document.getElementById('confirmDT').textContent = fmtFull(new Date());
+  document.getElementById('overlay').classList.add('show');
+}
+function hideConfirm() {
+  document.getElementById('overlay').classList.remove('show');
+}
+function overlayClick(e) {
+  if (e.target === document.getElementById('overlay')) hideConfirm();
+}
+function confirmLog() {
+  const shot = { id: Date.now(), timestamp: Date.now(), mode: state.mode };
+  state.shots.push(shot);
+  saveState();
+  hideConfirm();
+  render();
+  sendScheduleToSW();
+
+  const btn = document.getElementById('logBtn');
+  btn.innerHTML = '<span>✓</span><span>Shot Logged!</span>';
+  btn.classList.add('success');
+  btn.disabled = true;
+  setTimeout(() => {
+    btn.innerHTML = '<span>💉</span><span>Log a Shot</span>';
+    btn.classList.remove('success');
+    btn.disabled = false;
+  }, 2200);
+}
+
+// ── RENDER ───────────────────────────────────────────────
+function render() {
+  // Mode toggle
+  document.getElementById('btnBuildup').classList.toggle('active', state.mode === 'buildup');
+  document.getElementById('btnMaintenance').classList.toggle('active', state.mode === 'maintenance');
+  document.getElementById('modeDesc').textContent = MODES[state.mode].desc;
+
+  // Window card
+  const last = state.shots.length ? state.shots[state.shots.length - 1] : null;
+  const wEl  = document.getElementById('windowDisplay');
+
+  if (!last) {
+    wEl.innerHTML = '<div class="window-empty">Log your first shot to see your next window.</div>';
+  } else {
+    const { open, close } = getWindow(last.timestamp, state.mode);
+    const now = new Date();
+    const msDay = 86400000;
+    const daysToOpen  = Math.ceil((open  - now) / msDay);
+    const daysToClose = Math.ceil((close - now) / msDay);
+    const daysSince   = Math.floor((now - last.timestamp) / msDay);
+
+    let statusHtml;
+    if (now < open) {
+      statusHtml = `<div class="window-status status-waiting">⏳ Window opens in ${daysToOpen} day${daysToOpen !== 1 ? 's' : ''} — on ${fmtShort(open)}</div>`;
+    } else if (now > close) {
+      statusHtml = `<div class="window-status status-overdue">⚠️ Window has passed — contact your allergist</div>`;
+    } else if (daysToClose <= 3) {
+      statusHtml = `<div class="window-status status-urgent">🔴 Closes in ${daysToClose} day${daysToClose !== 1 ? 's' : ''} — schedule your appointment soon!</div>`;
+    } else {
+      statusHtml = `<div class="window-status status-open">✅ Window is open — ${daysToClose} days remaining</div>`;
+    }
+
+    wEl.innerHTML = `
+      <div class="window-dates">
+        <div class="window-date-box">
+          <div class="window-date-label">Opens</div>
+          <div class="window-date-value">${fmtShort(open)}</div>
+        </div>
+        <div class="window-arrow">→</div>
+        <div class="window-date-box">
+          <div class="window-date-label">Closes</div>
+          <div class="window-date-value">${fmtShort(close)}</div>
+        </div>
+      </div>
+      ${statusHtml}
+      <div class="days-since">Last shot ${daysSince === 0 ? 'today' : `${daysSince} day${daysSince !== 1 ? 's' : ''} ago`}</div>
+    `;
+  }
+
+  // History
+  const hEl = document.getElementById('historyDisplay');
+  if (!state.shots.length) {
+    hEl.innerHTML = '<div class="history-empty">No shots logged yet.</div>';
+  } else {
+    const rows = [...state.shots].reverse().map((s, i) => {
+      const m = MODES[s.mode] || MODES.buildup;
+      return `
+        <li class="history-item">
+          <div class="history-dot ${i === 0 ? '' : 'old'}"></div>
+          <div class="history-info">
+            <div class="history-date">${fmtLong(s.timestamp)}</div>
+            <div class="history-time">${fmtTime(s.timestamp)}</div>
+          </div>
+          <div class="history-badge badge-${s.mode}">${m.label}</div>
+        </li>`;
+    }).join('');
+    hEl.innerHTML = `<ul class="history-list">${rows}</ul>`;
+  }
+
+  // Check in-app banner
+  renderBanner();
+}
+
+// ── IN-APP BANNER ─────────────────────────────────────────
+function renderBanner() {
+  const last = state.shots.length ? state.shots[state.shots.length - 1] : null;
+  const banner = document.getElementById('notifBanner');
+  if (!last) { banner.classList.remove('show'); return; }
+
+  const { open, close } = getWindow(last.timestamp, state.mode);
+  const now = new Date();
+  const msDay = 86400000;
+  const daysToClose = Math.ceil((close - now) / msDay);
+  const openedToday = now >= open && (now - open) < msDay;
+  const closingSoon = now >= open && now < close && daysToClose <= 3;
+
+  if (openedToday) {
+    document.getElementById('bannerIcon').textContent  = '✅';
+    document.getElementById('bannerTitle').textContent = 'Your shot window just opened!';
+    document.getElementById('bannerBody').textContent  = `You can go anytime before ${fmtShort(close)}.`;
+    banner.className = 'notif-banner show open';
+  } else if (closingSoon) {
+    document.getElementById('bannerIcon').textContent  = '⚠️';
+    document.getElementById('bannerTitle').textContent = `Window closes in ${daysToClose} day${daysToClose !== 1 ? 's' : ''}`;
+    document.getElementById('bannerBody').textContent  = 'Schedule your appointment soon.';
+    banner.className = 'notif-banner show urgent';
+  } else {
+    banner.classList.remove('show');
+  }
+}
+
+function dismissBanner() {
+  document.getElementById('notifBanner').classList.remove('show');
+}
+
+// ── NOTIFICATIONS ─────────────────────────────────────────
+async function requestNotifPermission() {
+  const perm = await Notification.requestPermission();
+  document.getElementById('notifPrompt').style.display = 'none';
+  if (perm === 'granted') {
+    await tryRegisterPeriodicSync();
+    sendScheduleToSW();
+  }
+}
+
+function showNotifPromptIfNeeded() {
+  if (!('Notification' in window)) return;
+  if (Notification.permission === 'default') {
+    document.getElementById('notifPrompt').style.display = 'block';
+  }
+}
+
+async function tryRegisterPeriodicSync() {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    if ('periodicSync' in reg) {
+      await reg.periodicSync.register('check-shots', { minInterval: 8 * 60 * 60 * 1000 });
+      console.log('Periodic sync registered');
+    }
+  } catch (e) { console.log('Periodic sync unavailable:', e); }
+}
+
+async function sendScheduleToSW() {
+  if (!('serviceWorker' in navigator) || !state.shots.length) return;
+  try {
+    const last = state.shots[state.shots.length - 1];
+    const { open, close } = getWindow(last.timestamp, state.mode);
+    const warning = addDays(close, -3);
+    const reg = await navigator.serviceWorker.ready;
+    reg.active?.postMessage({
+      type: 'SCHEDULE',
+      windowOpen:    open.getTime(),
+      windowWarning: warning.getTime(),
+      windowClose:   close.getTime()
+    });
+  } catch (e) { console.log('SW message failed:', e); }
+}
+
+// ── PWA SETUP ─────────────────────────────────────────────
+function makeIcon(size) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  const r = size * 0.22;
+
+  // Rounded square background
+  ctx.fillStyle = '#3D7A6F';
+  ctx.beginPath();
+  ctx.moveTo(r, 0); ctx.lineTo(size - r, 0);
+  ctx.quadraticCurveTo(size, 0, size, r);
+  ctx.lineTo(size, size - r);
+  ctx.quadraticCurveTo(size, size, size - r, size);
+  ctx.lineTo(r, size);
+  ctx.quadraticCurveTo(0, size, 0, size - r);
+  ctx.lineTo(0, r);
+  ctx.quadraticCurveTo(0, 0, r, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // White plus / cross
+  ctx.fillStyle = '#FFFFFF';
+  const p = size * 0.28, w = size * 0.135;
+  ctx.fillRect((size - w) / 2, p, w, size - 2 * p);
+  ctx.fillRect(p, (size - w) / 2, size - 2 * p, w);
+
+  return c.toDataURL('image/png');
+}
+
+function setupPWA() {
+  const i192 = makeIcon(192);
+  const i512 = makeIcon(512);
+  const manifest = {
+    name: 'Allergy Shot Tracker',
+    short_name: 'Shot Tracker',
+    description: 'Track your allergy immunotherapy shots',
+    start_url: './',
+    display: 'standalone',
+    background_color: '#F2EDE3',
+    theme_color: '#3D7A6F',
+    orientation: 'portrait-primary',
+    icons: [
+      { src: i192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+      { src: i512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+    ]
+  };
+  const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+  document.getElementById('pwa-manifest').href = URL.createObjectURL(blob);
+}
+
+async function setupSW() {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    await navigator.serviceWorker.register('./sw.js');
+    if (Notification.permission === 'granted') {
+      await tryRegisterPeriodicSync();
+      sendScheduleToSW();
+    }
+  } catch (e) { console.log('SW registration failed:', e); }
+}
+
+// ── INIT ──────────────────────────────────────────────────
+loadState();
+setupPWA();
+showNotifPromptIfNeeded();
+render();
+setupSW();
+</script>
+</body>
+</html>
